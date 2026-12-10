@@ -80,7 +80,7 @@ label.q{display:block;font-weight:700;margin:14px 0 8px;font-size:16px}
       <div class="t-head"><b id="rt">LA CUENTA</b><small id="when">Recuento en directo</small></div>
       <div id="stamp"></div>
       <div id="rows"><p class="empty">Cargando votos…</p></div>
-      <div class="total"><span>VOTOS</span><span id="tot">0 / 16</span></div>
+      <div class="total"><span>VOTOS</span><span id="tot">0 / 12</span></div>
       <p class="exempt">Exentos de pagar: Ángelaa💜 y Adi (sí pueden votar).</p>
     </section>
     <section class="ticket vote" aria-labelledby="vt">
@@ -102,11 +102,10 @@ label.q{display:block;font-weight:700;margin:14px 0 8px;font-size:16px}
 const API="https://jsonblob.com/api/jsonBlob";
 const M=[
  {id:"angelaa",n:"Ángelaa💜",free:1},{id:"adi",n:"Adi",free:1},
- {id:"t9964",n:"Nº acabado en 99 64"},{id:"jhuly",n:"Jhuly"},{id:"miguel",n:"Miguel Oslé"},
- {id:"natalia",n:"Natalia"},{id:"t0894",n:"Nº acabado en 08 94"},{id:"mario",n:"Mario"},
- {id:"daniel",n:"Daniel Lumpuy"},{id:"t3178",n:"Nº acabado en 31 78"},{id:"t2941",n:"Nº acabado en 29 41"},
- {id:"t8866",n:"Nº acabado en 88 66"},{id:"gonzalo",n:"Gonzalo🤠🥳😵"},{id:"mazinger",n:"Mazinger Z"},
- {id:"mobu",n:"MoBu"},{id:"maria",n:"María"}];
+ {id:"jhuly",n:"Jhuly"},{id:"miguel",n:"Miguel Oslé"},
+ {id:"natalia",n:"Natalia"},{id:"mario",n:"Mario"},
+ {id:"daniel",n:"Daniel Lumpuy"},{id:"gonzalo",n:"Gonzalo🤠🥳😵"},{id:"mazinger",n:"Mazinger Z"},
+ {id:"mobu",n:"MoBu"},{id:"maria",n:"María"},{id:"eduardo",n:"Eduardo"}];
 const byId=Object.fromEntries(M.map(m=>[m.id,m]));
 const $=s=>document.getElementById(s);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};

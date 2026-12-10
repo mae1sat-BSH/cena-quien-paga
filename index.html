@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Quién paga la cena?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: fiesta entre amigos, pícaro pero claro.
+IDEA: la cuenta del restaurante: un ticket de papel sobre la mesa.
+PICTURE: el ticket con el recuento, sello rojo "PAGA" sobre el que más votos lleva.
+COLOUR and TYPE: mesa de madera oscura, papel blanco, rojo sello; Courier Prime para el ticket, Archivo Black para títulos.
+LAYOUT: columna central; ticket de resultados arriba, voto debajo. En ancho, dos columnas.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#7a4a2e,#1f1410);--wood:light-dark(#8b5636,#2a1b15);--paper:light-dark(#fffdf7,#f1ece0);--pink:#1c1a17;--ink:light-dark(#fff8ef,#f4e9dc);--red:#d7261e;--mut:#6d665c;--line:#d9d2c3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+background:repeating-linear-gradient(92deg,transparent 0 38px,rgb(0 0 0/.07) 38px 40px,transparent 40px 90px),linear-gradient(var(--wood),var(--bg))}
+.band{padding:clamp(24px,4vw,56px) max(4vw,14px);max-width:1180px;margin:auto}
+h1{font:400 clamp(32px,6vw,52px)/1.05 "Archivo Black",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0 0 24px;opacity:.85;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.ticket{background:var(--paper);color:var(--pink);font-family:"Courier Prime",monospace;padding:28px 24px 34px;position:relative;
+box-shadow:0 18px 40px rgb(0 0 0/.35),0 2px 0 rgb(0 0 0/.08);transform:rotate(-.6deg);border-radius:3px}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle 6px at 7px 0,var(--paper) 98%,#0000) 0 0/14px 8px repeat-x}
+.ticket.vote{transform:rotate(.5deg)}
+.t-head{text-align:center;border-bottom:2px dashed var(--line);padding-bottom:12px;margin-bottom:12px}
+.t-head b{display:block;font-size:22px;letter-spacing:.02em}
+.t-head small{color:var(--mut);font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:16px}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{grid-column:1/-1;height:6px;background:#eee7d8;border-radius:3px;overflow:hidden;margin-top:-2px}
+.bar i{display:block;height:100%;background:var(--pink);transition:width .5s}
+.row.top .bar i{background:var(--red)}
+.row.top .nm{font-weight:700;color:var(--red)}
+.n{font-weight:700;white-space:nowrap}
+.total{border-top:2px dashed var(--line);margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;font-weight:700}
+.stamp{position:absolute;top:70px;right:14px;border:4px solid var(--red);color:var(--red);font:400 20px/1.1 "Archivo Black",sans-serif;padding:8px 12px;
+transform:rotate(-12deg);text-align:center;opacity:.88;border-radius:6px;background:rgb(255 253 247/.6);max-width:60%;pointer-events:none}
+.stamp span{display:block;font:700 15px "Courier Prime",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.stamp{animation:thump .45s cubic-bezier(.2,1.6,.4,1)}@keyframes thump{from{transform:rotate(-12deg) scale(1.8);opacity:0}}}
+.empty{color:var(--mut);text-align:center;padding:20px 0}
+.exempt{color:var(--mut);font-size:13px;margin-top:10px}
+label.q{display:block;font-weight:700;margin:14px 0 8px;font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.opt{font:inherit;font-size:15px;min-height:44px;padding:8px 10px;border:2px solid var(--pink);background:transparent;color:var(--pink);border-radius:8px;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt:hover{background:#f3ecdd}
+.opt[aria-pressed=true]{background:var(--pink);color:var(--paper)}
+.opt:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.opt:focus-visible,.go:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{margin-top:18px;width:100%;min-height:50px;font:400 18px "Archivo Black",sans-serif;background:var(--red);color:#fff;border:0;border-radius:8px;cursor:pointer}
+.go:disabled{background:#bdb5a6;cursor:not-allowed}
+.msg{margin-top:12px;font-size:15px;min-height:1.5em}
+.msg.err{color:var(--red)}
+.done{background:#f3ecdd;padding:12px;border-radius:8px;margin-top:8px}
+.link{background:none;border:0;color:var(--red);text-decoration:underline;font:inherit;cursor:pointer;padding:6px 0;min-height:44px}
+.note{font-size:13px;opacity:.8;margin-top:28px;max-width:70ch}
+.setup{background:var(--paper);color:var(--pink);padding:20px;border-radius:8px;margin-bottom:24px;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.setup input{width:100%;font:16px "Courier Prime",monospace;padding:10px;border:2px solid var(--pink);border-radius:8px;margin:8px 0}
+.setup .go{margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>¿Quién paga la cena?</h1>
+  <p class="sub">Di quién eres y vota a una persona. El que más votos tenga, paga. Ángelaa y Adi están libres de pagar.</p>
+  <div class="setup" id="setup" hidden>
+    <b>Enlace para mandar al grupo</b>
+    <p style="margin:6px 0 0">Esta es la votación nueva. Manda <b>este enlace exacto</b> al grupo de WhatsApp:</p>
+    <input id="shareUrl" readonly aria-label="Enlace de la votación">
+    <button class="go" id="copy" type="button">Copiar enlace</button>
+  </div>
+  <div class="grid">
+    <section class="ticket" aria-labelledby="rt">
+      <div class="t-head"><b id="rt">LA CUENTA</b><small id="when">Recuento en directo</small></div>
+      <div id="stamp"></div>
+      <div id="rows"><p class="empty">Cargando votos…</p></div>
+      <div class="total"><span>VOTOS</span><span id="tot">0 / 16</span></div>
+      <p class="exempt">Exentos de pagar: Ángelaa💜 y Adi (sí pueden votar).</p>
+    </section>
+    <section class="ticket vote" aria-labelledby="vt">
+      <div class="t-head"><b id="vt">TU VOTO</b><small>Un voto por persona</small></div>
+      <div id="voteArea">
+        <label class="q" id="lq1">1. ¿Quién eres?</label>
+        <div class="opts" id="who" role="group" aria-labelledby="lq1"></div>
+        <label class="q" id="lq2">2. ¿Quién debería pagar?</label>
+        <div class="opts" id="pick" role="group" aria-labelledby="lq2"></div>
+        <button class="go" id="go" disabled>Votar</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </section>
+  </div>
+  <p class="note">Cada persona vota una vez (los nombres que ya han votado salen tachados). Desde el mismo móvil puedes cambiar tu voto antes de la cena.</p>
+</main>
+<script>
+{
+const API="https://jsonblob.com/api/jsonBlob";
+const M=[
+ {id:"angelaa",n:"Ángelaa💜",free:1},{id:"adi",n:"Adi",free:1},
+ {id:"t9964",n:"Nº acabado en 99 64"},{id:"jhuly",n:"Jhuly"},{id:"miguel",n:"Miguel Oslé"},
+ {id:"natalia",n:"Natalia"},{id:"t0894",n:"Nº acabado en 08 94"},{id:"mario",n:"Mario"},
+ {id:"daniel",n:"Daniel Lumpuy"},{id:"t3178",n:"Nº acabado en 31 78"},{id:"t2941",n:"Nº acabado en 29 41"},
+ {id:"t8866",n:"Nº acabado en 88 66"},{id:"gonzalo",n:"Gonzalo🤠🥳😵"},{id:"mazinger",n:"Mazinger Z"},
+ {id:"mobu",n:"MoBu"},{id:"maria",n:"María"}];
+const byId=Object.fromEntries(M.map(m=>[m.id,m]));
+const $=s=>document.getElementById(s);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let blob=location.hash.slice(1).replace(/[^A-Za-z0-9-]/g,"");
+let votes={},me=null,sel={who:null,pick:null},editing=false,ready=false;
+
+async function load(){const r=await fetch(API+"/"+blob,{headers:{Accept:"application/json"},cache:"no-store"});if(!r.ok)throw new Error(r.status);const j=await r.json();return (j&&j.votes)||{}}
+async function save(v){const r=await fetch(API+"/"+blob,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({votes:v})});if(!r.ok)throw new Error(r.status)}
+
+function mkBtn(m,group,dis){const b=document.createElement("button");b.className="opt";b.type="button";b.textContent=m.n;b.title=m.n;
+ b.setAttribute("aria-pressed",sel[group]===m.id);b.disabled=!!dis;b.onclick=()=>{sel[group]=m.id;if(group==="who"&&sel.pick===m.id)sel.pick=null;renderVote()};return b}
+
+function renderResults(){
+ const c={};let total=0;
+ for(const [w,v] of Object.entries(votes)){if(byId[w]&&v&&byId[v.pick]&&!byId[v.pick].free){c[v.pick]=(c[v.pick]||0)+1;total++}}
+ const list=M.filter(m=>!m.free).map(m=>({m,n:c[m.id]||0})).sort((a,b)=>b.n-a.n||a.m.n.localeCompare(b.m.n,"es"));
+ const max=list[0]?.n||0, leaders=list.filter(x=>x.n===max&&max>0);
+ const rows=$("rows");rows.textContent="";
+ for(const x of list){const r=document.createElement("div");r.className="row"+(max>0&&x.n===max?" top":"");
+  const a=document.createElement("span");a.className="nm";a.textContent=x.m.n;
+  const b=document.createElement("span");b.className="n";b.textContent=x.n+(x.n===1?" voto":" votos");
+  const bar=document.createElement("div");bar.className="bar";const i=document.createElement("i");i.style.width=(max?x.n/max*100:0)+"%";bar.append(i);
+  r.append(a,b,bar);rows.append(r)}
+ $("tot").textContent=total+" / "+M.length;
+ const st=$("stamp"),key=leaders.map(l=>l.m.id).join();if(st.dataset.k===key)return;st.dataset.k=key;st.textContent="";
+ if(leaders.length){const d=document.createElement("div");d.className="stamp";d.append(leaders.length>1?"EMPATE":"PAGA");
+  const s=document.createElement("span");s.textContent=leaders.map(l=>l.m.n).join(" · ");d.append(s);st.append(d)}
+}
+
+const voteHTML=$("voteArea").innerHTML;
+function renderVote(){
+ const mine=me&&votes[me];const area=$("voteArea");
+ if(mine&&!editing){
+  area.textContent="";const d=document.createElement("div");d.className="done";
+  d.append("Has votado como ");const b1=document.createElement("b");b1.textContent=byId[me].n;d.append(b1," a ");
+  const b2=document.createElement("b");b2.textContent=byId[mine.pick]?.n||"?";d.append(b2,".");
+  const e=document.createElement("button");e.className="link";e.textContent="Cambiar mi voto";
+  e.onclick=()=>{editing=true;sel={who:me,pick:mine.pick};renderVote()};
+  area.append(d,e);return}
+ if(!$("who")){area.innerHTML=voteHTML;$("go").onclick=submit}
+ const w=$("who"),p=$("pick");w.textContent="";p.textContent="";
+ for(const m of M)w.append(mkBtn(m,"who",votes[m.id]&&m.id!==me));
+ for(const m of M.filter(m=>!m.free))p.append(mkBtn(m,"pick",m.id===sel.who));
+ $("go").disabled=!(ready&&sel.who&&sel.pick);$("go").textContent=mine?"Guardar cambio":"Votar";
+}
+async function submit(){
+ const g=$("go");g.disabled=true;const msg=$("msg");msg.className="msg";msg.textContent="Guardando…";
+ try{
+  for(let i=0;i<4;i++){
+   const cur=await load();
+   if(cur[sel.who]&&sel.who!==me){votes=cur;msg.className="msg err";msg.textContent="Esa persona ya ha votado. Elige otro nombre.";sel.who=null;renderResults();renderVote();return}
+   if(me&&me!==sel.who)delete cur[me];
+   cur[sel.who]={pick:sel.pick,at:Date.now()};await save(cur);
+   await new Promise(r=>setTimeout(r,400+Math.random()*600));
+   const chk=await load();
+   if(chk[sel.who]&&chk[sel.who].pick===sel.pick){votes=chk;me=sel.who;ls.set("cena-me-"+blob,me);editing=false;msg.textContent="¡Voto guardado!";renderResults();renderVote();return}
+  }
+  throw new Error("race");
+ }catch(e){msg.className="msg err";msg.textContent="No se pudo guardar el voto. Revisa tu conexión y vuelve a intentarlo.";g.disabled=false}
+}
+async function refresh(){
+ try{votes=await load();ready=true;
+  $("when").textContent="Actualizado "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  renderResults();renderVote()}
+ catch(e){$("when").textContent="Sin conexión, reintentando…";if(!ready)$("rows").innerHTML='<p class="empty">No se pueden cargar los votos. Comprueba que el enlace está completo.</p>'}
+}
+async function create(){
+ $("rows").innerHTML='<p class="empty">Creando la votación…</p>';
+ try{
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({votes:{}})});
+  if(!r.ok)throw new Error(r.status);
+  let id=r.headers.get("X-jsonblob-id")||r.headers.get("X-jsonblob")||"";
+  if(!id){const loc=r.headers.get("Location")||"";id=loc.split("/").pop()}
+  id=id.replace(/[^A-Za-z0-9-]/g,"");if(!id)throw new Error("noid");
+  ls.set("cena-owner",id);blob=id;history.replaceState(null,"","#"+id);return true
+ }catch(e){$("rows").innerHTML='<p class="empty">No se pudo crear la votación. Recarga la página para reintentarlo.</p>';return false}
+}
+function showShare(){$("setup").hidden=false;$("shareUrl").value=location.href;
+ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copy").textContent="¡Copiado!"}catch(e){$("shareUrl").select();$("copy").textContent="Selecciona y copia"}}}
+
+renderResults();renderVote();
+(async()=>{
+ if(!blob){const prev=ls.get("cena-owner");if(prev){blob=prev;history.replaceState(null,"","#"+prev)}else if(!(await create()))return}
+ if(ls.get("cena-owner")===blob)showShare();
+ me=ls.get("cena-me-"+blob);if(me&&!byId[me])me=null;
+ await refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);
+})();
+}
+</script>
+</body>
+</html>

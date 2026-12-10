@@ -190,7 +190,8 @@ function renderVote(){
   const e=document.createElement("button");e.className="link";e.textContent="Cambiar mi voto";
   e.onclick=()=>{editing=true;sel={who:me,pick:mine.pick};renderVote()};
   area.append(d,e);return}
- if(!$("who")){area.innerHTML=voteHTML;$("go").onclick=submit}
+ if(!$("who"))area.innerHTML=voteHTML;
+ $("go").onclick=submit;
  const w=$("who"),p=$("pick");w.textContent="";p.textContent="";
  for(const m of M)w.append(mkBtn(m,"who",live(votes[m.id])&&m.id!==me));
  for(const m of M.filter(m=>!m.free))p.append(mkBtn(m,"pick",m.id===sel.who));

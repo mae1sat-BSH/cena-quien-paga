@@ -108,6 +108,7 @@ const M=[
  {id:"mobu",n:"MoBu"},{id:"maria",n:"María"},{id:"eduardo",n:"Eduardo"}];
 const byId=Object.fromEntries(M.map(m=>[m.id,m]));
 const $=s=>document.getElementById(s);
+const netErr="No hay conexión con el servidor de votos. Si estás en el wifi del trabajo, prueba con los datos del móvil.";
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let blob=location.hash.slice(1).replace(/[^A-Za-z0-9-]/g,"");
 let votes={},me=null,sel={who:null,pick:null},editing=false,ready=false;
@@ -149,10 +150,12 @@ function renderVote(){
  const w=$("who"),p=$("pick");w.textContent="";p.textContent="";
  for(const m of M)w.append(mkBtn(m,"who",votes[m.id]&&m.id!==me));
  for(const m of M.filter(m=>!m.free))p.append(mkBtn(m,"pick",m.id===sel.who));
- $("go").disabled=!(ready&&sel.who&&sel.pick);$("go").textContent=mine?"Guardar cambio":"Votar";
+ $("go").disabled=!(sel.who&&sel.pick);
+ if(!sel.who||!sel.pick){const h=$("msg");if(!h.classList.contains("err"))h.textContent=!sel.who?"Primero pulsa tu nombre en el paso 1.":"Ahora pulsa en el paso 2 a quién votas.";}$("go").textContent=mine?"Guardar cambio":"Votar";
 }
 async function submit(){
  const g=$("go");g.disabled=true;const msg=$("msg");msg.className="msg";msg.textContent="Guardando…";
+ if(!blob&&!(await create())){msg.className="msg err";msg.textContent=netErr;g.disabled=false;return}
  try{
   for(let i=0;i<4;i++){
    const cur=await load();
@@ -164,13 +167,13 @@ async function submit(){
    if(chk[sel.who]&&chk[sel.who].pick===sel.pick){votes=chk;me=sel.who;ls.set("cena-me-"+blob,me);editing=false;msg.textContent="¡Voto guardado!";renderResults();renderVote();return}
   }
   throw new Error("race");
- }catch(e){msg.className="msg err";msg.textContent="No se pudo guardar el voto. Revisa tu conexión y vuelve a intentarlo.";g.disabled=false}
+ }catch(e){msg.className="msg err";msg.textContent=netErr+" ("+e.message+")";g.disabled=false}
 }
 async function refresh(){
- try{votes=await load();ready=true;
+ try{votes=await load();ready=true;if($("msg").classList.contains("err")&&$("msg").textContent.startsWith("No hay")){$("msg").className="msg";$("msg").textContent=""}
   $("when").textContent="Actualizado "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   renderResults();renderVote()}
- catch(e){$("when").textContent="Sin conexión, reintentando…";if(!ready)$("rows").innerHTML='<p class="empty">No se pueden cargar los votos. Comprueba que el enlace está completo.</p>'}
+ catch(e){$("when").textContent="Sin conexión, reintentando…";if(!ready){const h=$("msg");h.className="msg err";h.textContent=netErr+" ("+e.message+")"}if(!ready)$("rows").innerHTML='<p class="empty">No se pueden cargar los votos. Comprueba que el enlace está completo.</p>'}
 }
 async function create(){
  $("rows").innerHTML='<p class="empty">Creando la votación…</p>';
@@ -181,14 +184,14 @@ async function create(){
   if(!id){const loc=r.headers.get("Location")||"";id=loc.split("/").pop()}
   id=id.replace(/[^A-Za-z0-9-]/g,"");if(!id)throw new Error("noid");
   ls.set("cena-owner",id);blob=id;history.replaceState(null,"","#"+id);return true
- }catch(e){$("rows").innerHTML='<p class="empty">No se pudo crear la votación. Recarga la página para reintentarlo.</p>';return false}
+ }catch(e){$("rows").innerHTML='<p class="empty">No se pudo crear la votación.</p>';const h=$("msg");h.className="msg err";h.textContent=netErr+" ("+e.message+")";return false}
 }
 function showShare(){$("setup").hidden=false;$("shareUrl").value=location.href;
  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copy").textContent="¡Copiado!"}catch(e){$("shareUrl").select();$("copy").textContent="Selecciona y copia"}}}
 
 renderResults();renderVote();
 (async()=>{
- if(!blob){const prev=ls.get("cena-owner");if(prev){blob=prev;history.replaceState(null,"","#"+prev)}else if(!(await create()))return}
+ if(!blob){const prev=ls.get("cena-owner");if(prev){blob=prev;history.replaceState(null,"","#"+prev)}else if(!(await create())){setTimeout(()=>location.reload(),15000);return}}
  if(ls.get("cena-owner")===blob)showShare();
  me=ls.get("cena-me-"+blob);if(me&&!byId[me])me=null;
  await refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);

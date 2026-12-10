@@ -99,7 +99,9 @@ label.q{display:block;font-weight:700;margin:14px 0 8px;font-size:16px}
 </main>
 <script>
 {
-const API="https://jsonblob.com/api/jsonBlob";
+// Los votos se guardan en DOS servidores (jsonblob + restful-api.dev) y se sincronizan:
+// si una red bloquea uno, la votación sigue funcionando con el otro.
+const A="https://jsonblob.com/api/jsonBlob", B="https://api.restful-api.dev/objects";
 const M=[
  {id:"angelaa",n:"Ángelaa💜",free:1},{id:"adi",n:"Adi",free:1},
  {id:"jhuly",n:"Jhuly"},{id:"miguel",n:"Miguel Oslé"},
@@ -108,20 +110,62 @@ const M=[
  {id:"mobu",n:"MoBu"},{id:"maria",n:"María"},{id:"eduardo",n:"Eduardo"}];
 const byId=Object.fromEntries(M.map(m=>[m.id,m]));
 const $=s=>document.getElementById(s);
-const netErr="No hay conexión con el servidor de votos. Si estás en el wifi del trabajo, prueba con los datos del móvil.";
+const netErr="No hay conexión con el servidor de votos. Comprueba que tienes internet y vuelve a intentarlo en un momento.";
+const oldLink="Este enlace es antiguo y desde tu red no funciona. Pide el enlace nuevo de la votación.";
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let blob=location.hash.slice(1).replace(/[^A-Za-z0-9-]/g,"");
-let votes={},me=null,sel={who:null,pick:null},editing=false,ready=false;
+const clean=s=>String(s||"").replace(/[^A-Za-z0-9-]/g,"");
+let [ida,idb]=location.hash.slice(1).split("~").map(clean);ida=ida||"";idb=idb||"";
+let votes={},cacheB={},me=null,sel={who:null,pick:null},editing=false,ready=false,okA=null,lastB=0,bInA=false;
+const key=()=>ida||idb;
+const live=v=>!!v&&!v.del;
+const T=ms=>(window.AbortSignal&&AbortSignal.timeout)?{signal:AbortSignal.timeout(ms)}:{};
+const shown=e=>(e&&(e.message===oldLink||e.message===netErr))?e.message:netErr+" ("+((e&&e.message)||e)+")";
 
-async function load(){const r=await fetch(API+"/"+blob,{headers:{Accept:"application/json"},cache:"no-store"});if(!r.ok)throw new Error(r.status);const j=await r.json();return (j&&j.votes)||{}}
-async function save(v){const r=await fetch(API+"/"+blob,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({votes:v})});if(!r.ok)throw new Error(r.status)}
+function setHash(){history.replaceState(null,"","#"+ida+(idb?"~"+idb:""));if(!$("setup").hidden)$("shareUrl").value=location.href}
+async function getA(){const r=await fetch(A+"/"+ida,{headers:{Accept:"application/json"},cache:"no-store",...T(8000)});if(!r.ok)throw new Error("A"+r.status);
+ const j=(await r.json())||{};bInA=!!j.b;if(j.b&&!idb){idb=clean(j.b);setHash()}return j.votes||{}}
+async function putA(v){const r=await fetch(A+"/"+ida,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(idb?{votes:v,b:idb}:{votes:v}),...T(8000)});if(!r.ok)throw new Error("A"+r.status);if(idb)bInA=true}
+async function getB(){const r=await fetch(B+"/"+idb,{cache:"no-store",...T(8000)});if(!r.ok)throw new Error("B"+r.status);const j=await r.json();return (j&&j.data&&j.data.votes)||{}}
+async function putB(v){const r=await fetch(B+"/"+idb,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"cena",data:{votes:v}}),...T(8000)});if(!r.ok)throw new Error("B"+r.status)}
+async function newB(v){const r=await fetch(B,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"cena",data:{votes:v||{}}}),...T(8000)});if(!r.ok)throw new Error("B"+r.status);const j=await r.json();const id=clean(j&&j.id);if(!id)throw new Error("noid");return id}
+async function newA(){const r=await fetch(A,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({votes:{}}),...T(8000)});if(!r.ok)throw new Error("A"+r.status);
+ let id=r.headers.get("X-jsonblob-id")||r.headers.get("X-jsonblob")||"";if(!id){const loc=r.headers.get("Location")||"";id=loc.split("/").pop()}id=clean(id);if(!id)throw new Error("noid");return id}
+
+function merge(a,b){const o={...a};for(const[k,v]of Object.entries(b||{})){if(!o[k]||((v&&v.at)||0)>((o[k]&&o[k].at)||0))o[k]=v}return o}
+function same(a,b){const s=x=>JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k]]));return s(a)===s(b)}
+
+// Lee de los dos servidores, junta los votos y deja los dos iguales
+async function load(forceB){
+ const useB=!!idb&&(forceB||okA===false||!ida||Date.now()-lastB>60000);
+ const [ra,rb]=await Promise.allSettled([ida?getA():Promise.reject(new Error("sin servidor A")),useB?getB():Promise.reject(new Error("skip"))]);
+ if(ida)okA=ra.status==="fulfilled";
+ if(useB){lastB=Date.now();if(rb.status==="fulfilled")cacheB=rb.value}
+ if(ra.status!=="fulfilled"&&!(useB&&rb.status==="fulfilled")){
+  if(!idb)throw new Error(ida?oldLink:netErr);
+  if(!useB)return load(true);
+  throw ra.reason||rb.reason}
+ const va=ra.status==="fulfilled"?ra.value:{},m=merge(va,cacheB);
+ if(ra.status==="fulfilled"&&!same(m,va))putA(m).catch(()=>{});
+ else if(ra.status==="fulfilled"&&idb&&!bInA)putA(m).catch(()=>{});
+ if(useB&&rb.status==="fulfilled"&&!same(m,rb.value))putB(m).catch(()=>{});
+ if(ra.status==="fulfilled"&&!idb)addB(m);
+ return m}
+async function save(v){
+ const r=await Promise.allSettled([ida?putA(v):Promise.reject(0),idb?putB(v):Promise.reject(0)]);
+ if(r[1].status==="fulfilled")cacheB=v;
+ if(r.every(x=>x.status!=="fulfilled"))throw new Error("no se pudo guardar")}
+// Enlaces antiguos (solo jsonblob): se crea el servidor de respaldo y se apunta dentro del de jsonblob
+let adding=false;
+async function addB(v){if(adding||idb)return;adding=true;
+ try{const id=await newB(v);const cur=await getA();if(!idb){idb=id;cacheB=merge(cur,v);lastB=Date.now();await putA(cacheB);await putB(cacheB);setHash()}}catch(e){}
+ adding=false}
 
 function mkBtn(m,group,dis){const b=document.createElement("button");b.className="opt";b.type="button";b.textContent=m.n;b.title=m.n;
  b.setAttribute("aria-pressed",sel[group]===m.id);b.disabled=!!dis;b.onclick=()=>{sel[group]=m.id;if(group==="who"&&sel.pick===m.id)sel.pick=null;renderVote()};return b}
 
 function renderResults(){
  const c={};let total=0;
- for(const [w,v] of Object.entries(votes)){if(byId[w]&&v&&byId[v.pick]&&!byId[v.pick].free){c[v.pick]=(c[v.pick]||0)+1;total++}}
+ for(const [w,v] of Object.entries(votes)){if(byId[w]&&live(v)&&byId[v.pick]&&!byId[v.pick].free){c[v.pick]=(c[v.pick]||0)+1;total++}}
  const list=M.filter(m=>!m.free).map(m=>({m,n:c[m.id]||0})).sort((a,b)=>b.n-a.n||a.m.n.localeCompare(b.m.n,"es"));
  const max=list[0]?.n||0, leaders=list.filter(x=>x.n===max&&max>0);
  const rows=$("rows");rows.textContent="";
@@ -131,14 +175,14 @@ function renderResults(){
   const bar=document.createElement("div");bar.className="bar";const i=document.createElement("i");i.style.width=(max?x.n/max*100:0)+"%";bar.append(i);
   r.append(a,b,bar);rows.append(r)}
  $("tot").textContent=total+" / "+M.length;
- const st=$("stamp"),key=leaders.map(l=>l.m.id).join();if(st.dataset.k===key)return;st.dataset.k=key;st.textContent="";
+ const st=$("stamp"),k=leaders.map(l=>l.m.id).join();if(st.dataset.k===k)return;st.dataset.k=k;st.textContent="";
  if(leaders.length){const d=document.createElement("div");d.className="stamp";d.append(leaders.length>1?"EMPATE":"PAGA");
   const s=document.createElement("span");s.textContent=leaders.map(l=>l.m.n).join(" · ");d.append(s);st.append(d)}
 }
 
 const voteHTML=$("voteArea").innerHTML;
 function renderVote(){
- const mine=me&&votes[me];const area=$("voteArea");
+ const mine=me&&live(votes[me])?votes[me]:null;const area=$("voteArea");
  if(mine&&!editing){
   area.textContent="";const d=document.createElement("div");d.className="done";
   d.append("Has votado como ");const b1=document.createElement("b");b1.textContent=byId[me].n;d.append(b1," a ");
@@ -148,53 +192,54 @@ function renderVote(){
   area.append(d,e);return}
  if(!$("who")){area.innerHTML=voteHTML;$("go").onclick=submit}
  const w=$("who"),p=$("pick");w.textContent="";p.textContent="";
- for(const m of M)w.append(mkBtn(m,"who",votes[m.id]&&m.id!==me));
+ for(const m of M)w.append(mkBtn(m,"who",live(votes[m.id])&&m.id!==me));
  for(const m of M.filter(m=>!m.free))p.append(mkBtn(m,"pick",m.id===sel.who));
  $("go").disabled=!(sel.who&&sel.pick);
  if(!sel.who||!sel.pick){const h=$("msg");if(!h.classList.contains("err"))h.textContent=!sel.who?"Primero pulsa tu nombre en el paso 1.":"Ahora pulsa en el paso 2 a quién votas.";}$("go").textContent=mine?"Guardar cambio":"Votar";
 }
 async function submit(){
  const g=$("go");g.disabled=true;const msg=$("msg");msg.className="msg";msg.textContent="Guardando…";
- if(!blob&&!(await create())){msg.className="msg err";msg.textContent=netErr;g.disabled=false;return}
+ if(!key()&&!(await create())){msg.className="msg err";msg.textContent=netErr;g.disabled=false;return}
  try{
   for(let i=0;i<4;i++){
-   const cur=await load();
-   if(cur[sel.who]&&sel.who!==me){votes=cur;msg.className="msg err";msg.textContent="Esa persona ya ha votado. Elige otro nombre.";sel.who=null;renderResults();renderVote();return}
-   if(me&&me!==sel.who)delete cur[me];
-   cur[sel.who]={pick:sel.pick,at:Date.now()};await save(cur);
+   const cur=await load(i===0);
+   if(live(cur[sel.who])&&sel.who!==me){votes=cur;msg.className="msg err";msg.textContent="Esa persona ya ha votado. Elige otro nombre.";sel.who=null;renderResults();renderVote();return}
+   const now=Date.now();
+   if(me&&me!==sel.who)cur[me]={del:1,at:now};
+   cur[sel.who]={pick:sel.pick,at:now};await save(cur);
    await new Promise(r=>setTimeout(r,400+Math.random()*600));
-   const chk=await load();
-   if(chk[sel.who]&&chk[sel.who].pick===sel.pick){votes=chk;me=sel.who;ls.set("cena-me-"+blob,me);editing=false;msg.textContent="¡Voto guardado!";renderResults();renderVote();return}
+   const chk=await load(false);
+   if(live(chk[sel.who])&&chk[sel.who].pick===sel.pick){votes=chk;me=sel.who;ls.set("cena-me-"+key(),me);editing=false;msg.textContent="¡Voto guardado!";renderResults();renderVote();return}
   }
-  throw new Error("race");
- }catch(e){msg.className="msg err";msg.textContent=netErr+" ("+e.message+")";g.disabled=false}
+  throw new Error("otra persona estaba votando a la vez, pulsa otra vez");
+ }catch(e){msg.className="msg err";msg.textContent=shown(e);g.disabled=false}
 }
 async function refresh(){
- try{votes=await load();ready=true;if($("msg").classList.contains("err")&&$("msg").textContent.startsWith("No hay")){$("msg").className="msg";$("msg").textContent=""}
+ try{votes=await load(false);ready=true;const h=$("msg");if(h.classList.contains("err")&&(h.textContent.startsWith("No hay")||h.textContent===oldLink)){h.className="msg";h.textContent=""}
   $("when").textContent="Actualizado "+new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   renderResults();renderVote()}
- catch(e){$("when").textContent="Sin conexión, reintentando…";if(!ready){const h=$("msg");h.className="msg err";h.textContent=netErr+" ("+e.message+")"}if(!ready)$("rows").innerHTML='<p class="empty">No se pueden cargar los votos. Comprueba que el enlace está completo.</p>'}
+ catch(e){$("when").textContent="Sin conexión, reintentando…";if(!ready){const h=$("msg");h.className="msg err";h.textContent=shown(e);
+  $("rows").innerHTML='<p class="empty">No se pueden cargar los votos todavía. Se vuelve a intentar solo.</p>'}}
 }
 async function create(){
  $("rows").innerHTML='<p class="empty">Creando la votación…</p>';
- try{
-  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({votes:{}})});
-  if(!r.ok)throw new Error(r.status);
-  let id=r.headers.get("X-jsonblob-id")||r.headers.get("X-jsonblob")||"";
-  if(!id){const loc=r.headers.get("Location")||"";id=loc.split("/").pop()}
-  id=id.replace(/[^A-Za-z0-9-]/g,"");if(!id)throw new Error("noid");
-  ls.set("cena-owner",id);blob=id;history.replaceState(null,"","#"+id);return true
- }catch(e){$("rows").innerHTML='<p class="empty">No se pudo crear la votación.</p>';const h=$("msg");h.className="msg err";h.textContent=netErr+" ("+e.message+")";return false}
+ const [a,b]=await Promise.allSettled([newA(),newB({})]);
+ if(a.status==="fulfilled")ida=a.value;
+ if(b.status==="fulfilled"){idb=b.value;lastB=Date.now()}
+ if(!key()){$("rows").innerHTML='<p class="empty">No se pudo crear la votación.</p>';const h=$("msg");h.className="msg err";h.textContent=netErr;return false}
+ if(ida&&idb)putA({}).catch(()=>{});
+ ls.set("cena-owner",key());setHash();return true
 }
 function showShare(){$("setup").hidden=false;$("shareUrl").value=location.href;
  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("copy").textContent="¡Copiado!"}catch(e){$("shareUrl").select();$("copy").textContent="Selecciona y copia"}}}
 
 renderResults();renderVote();
 (async()=>{
- if(!blob){const prev=ls.get("cena-owner");if(prev){blob=prev;history.replaceState(null,"","#"+prev)}else if(!(await create())){setTimeout(()=>location.reload(),15000);return}}
- if(ls.get("cena-owner")===blob)showShare();
- me=ls.get("cena-me-"+blob);if(me&&!byId[me])me=null;
- await refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);
+ if(!key()){const prev=ls.get("cena-owner");if(prev){ida=prev;setHash()}else if(!(await create())){setTimeout(()=>location.reload(),15000);return}}
+ if(ls.get("cena-owner")===key()||ls.get("cena-owner")===ida)showShare();
+ me=ls.get("cena-me-"+key());if(me&&!byId[me])me=null;
+ await refresh();
+ const tick=()=>setTimeout(async()=>{if(!document.hidden)await refresh();tick()},okA===false?30000:5000);tick();
 })();
 }
 </script>

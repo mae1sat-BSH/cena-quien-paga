@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cómo votar · ¿Quién paga la cena?</title>
+<meta name="description" content="Manual rápido para votar quién paga la cena.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#7a4a2e,#1f1410);--wood:light-dark(#8b5636,#2a1b15);--paper:light-dark(#fffdf7,#f1ece0);--pink:#1c1a17;--ink:light-dark(#fff8ef,#f4e9dc);--red:#d7261e;--mut:#6d665c;--line:#d9d2c3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
+background:repeating-linear-gradient(92deg,transparent 0 38px,rgb(0 0 0/.07) 38px 40px,transparent 40px 90px),linear-gradient(var(--wood),var(--bg))}
+.band{padding:clamp(24px,4vw,48px) max(4vw,14px);max-width:760px;margin:auto}
+h1{font:400 clamp(30px,6vw,46px)/1.05 "Archivo Black",sans-serif;margin:0 0 8px;text-wrap:balance}
+.sub{margin:0 0 24px;opacity:.9}
+.ticket{background:var(--paper);color:var(--pink);font-family:"Courier Prime",monospace;padding:24px 22px 30px;position:relative;margin-bottom:30px;
+box-shadow:0 18px 40px rgb(0 0 0/.35);border-radius:3px}
+.ticket:nth-of-type(odd){transform:rotate(-.4deg)}.ticket:nth-of-type(even){transform:rotate(.4deg)}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle 6px at 7px 0,var(--paper) 98%,#0000) 0 0/14px 8px repeat-x}
+h2{font:400 20px/1.2 "Archivo Black",sans-serif;margin:0 0 12px;border-bottom:2px dashed var(--line);padding-bottom:10px}
+ol.steps{padding:0;margin:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px dashed var(--line)}
+ol.steps>li:last-child{border-bottom:0}
+ol.steps>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font:400 18px/36px "Archivo Black",sans-serif;text-align:center}
+.steps b{display:block;font-size:17px;margin-bottom:2px}
+.mock{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.opt{font:inherit;font-size:14px;padding:7px 10px;border:2px solid var(--pink);border-radius:8px;background:transparent;color:var(--pink)}
+.opt.on{background:var(--pink);color:var(--paper)}
+.opt.off{opacity:.35;text-decoration:line-through}
+.btn{display:inline-block;margin-top:10px;padding:9px 16px;background:var(--red);color:#fff;border-radius:8px;font:400 15px "Archivo Black",sans-serif}
+.ok{display:inline-block;margin-top:8px;background:#f3ecdd;padding:8px 10px;border-radius:8px}
+.stamp{display:inline-block;margin-top:10px;border:4px solid var(--red);color:var(--red);font:400 18px/1.1 "Archivo Black",sans-serif;padding:6px 12px;transform:rotate(-8deg);border-radius:6px;text-align:center}
+.stamp span{display:block;font:700 14px "Courier Prime",monospace}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 6px;border-bottom:1px dashed var(--line)}
+th{font-weight:700}
+.go{display:block;text-align:center;margin:6px 0 0;padding:14px;background:var(--red);color:#fff;border-radius:8px;font:400 18px "Archivo Black",sans-serif;text-decoration:none}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Cómo votar quién paga la cena</h1>
+  <p class="sub">Se tarda menos de un minuto. Cada persona vota una vez y el que más votos tenga, paga. Ángelaa y Adi están libres de pagar, pero sí votan.</p>
+
+  <section class="ticket" aria-labelledby="h-pasos">
+    <h2 id="h-pasos">Paso a paso (ejemplo: vota Natalia)</h2>
+    <ol class="steps">
+      <li><div><b>Abre el enlace del grupo</b>Usa el enlace completo que se ha mandado por WhatsApp, con todo lo que va detrás del <code>#</code>. Si lo copias a mano y le falta un trozo, no verás los votos.</div></li>
+      <li><div><b>Paso 1: pulsa tu nombre</b>Natalia pulsa «Natalia». Los nombres tachados son de gente que ya ha votado.
+        <div class="mock" aria-hidden="true"><span class="opt off">Mario</span><span class="opt on">Natalia</span><span class="opt">Jhuly</span><span class="opt">María</span></div></div></li>
+      <li><div><b>Paso 2: pulsa a quién votas</b>Natalia cree que debe pagar Gonzalo, así que pulsa «Gonzalo». No puedes votarte a ti mismo.
+        <div class="mock" aria-hidden="true"><span class="opt">Mazinger Z</span><span class="opt on">Gonzalo🤠🥳😵</span><span class="opt">MoBu</span></div></div></li>
+      <li><div><b>Pulsa «Votar»</b>Espera un segundo hasta que salga el mensaje de confirmación.
+        <div aria-hidden="true"><span class="btn">Votar</span></div>
+        <div class="ok" aria-hidden="true">¡Voto guardado!</div></div></li>
+      <li><div><b>Mira el recuento</b>Arriba está «La cuenta» con los votos en directo. El sello rojo marca quién va perdiendo: «PAGA», o «EMPATE» si hay varios con los mismos votos.
+        <div><span class="stamp" aria-hidden="true">PAGA<span>Gonzalo🤠🥳😵</span></span></div></div></li>
+    </ol>
+    <p class="small">¿Te has equivocado? Desde el mismo móvil pulsa «Cambiar mi voto». Desde otro móvil no se puede, porque tu nombre ya sale tachado.</p>
+  </section>
+
+  <section class="ticket" aria-labelledby="h-prob">
+    <h2 id="h-prob">Si algo no va</h2>
+    <table>
+      <thead><tr><th scope="col">Te sale</th><th scope="col">Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td>«No hay conexión con el servidor de votos»</td><td>Espera unos segundos: la página lo vuelve a intentar sola. Si sigue, cambia entre wifi y datos.</td></tr>
+        <tr><td>«Este enlace es antiguo…»</td><td>Pide en el grupo el enlace nuevo (el que tiene un <code>~</code> al final).</td></tr>
+        <tr><td>Tu nombre ya sale tachado y no has votado</td><td>Alguien ha votado con tu nombre. Avisa a Eduardo.</td></tr>
+        <tr><td>El botón «Votar» está gris</td><td>Te falta pulsar tu nombre (paso 1) o a quién votas (paso 2).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <a class="go" id="go" href="./">Ir a votar</a>
+  <p class="small" id="nohash" style="color:var(--ink);opacity:.85">Para votar usa el enlace del grupo de WhatsApp.</p>
+</main>
+<script>
+// manual.html#codigo -> el botón lleva a la misma votación
+{const h=location.hash.slice(1).replace(/[^A-Za-z0-9~-]/g,"");const a=document.getElementById("go");
+ if(h){a.href="./#"+h;document.getElementById("nohash").hidden=true}else{a.hidden=true}}
+</script>
+</body>
+</html>
